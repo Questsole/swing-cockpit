@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swing Trading Cockpit</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">◤◢</div>
+    <div>
+      <h1>Swing Trading Cockpit</h1>
+      <div class="sub">Manas Arora method · <span id="dataSource" class="badge badge-sample">Sample data</span></div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="updatedAt" class="muted small"></span>
+    <button id="refreshBtn" class="btn" title="Reload">⟳ Refresh</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-panel="panel-dash">Dashboard</button>
+  <button class="tab" data-panel="panel-sizer">Position Sizer</button>
+  <button class="tab" data-panel="panel-pyramid">Pyramid Sizer</button>
+</nav>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="panel-dash" class="panel active">
+  <div id="kpis" class="kpi-grid"></div>
+
+  <div class="meter-card">
+    <div class="meter-head">
+      <span>Portfolio open-risk budget</span>
+      <span id="riskMeterLabel" class="muted small"></span>
+    </div>
+    <div class="meter"><div id="riskBar" class="meter-fill ok"></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h2>Open positions</h2></div>
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th>Symbol</th><th class="r">Qty</th><th class="r">Avg</th><th class="r">Last</th>
+            <th class="r">Invested</th><th class="r">P&amp;L ₹</th><th class="r">P&amp;L %</th>
+            <th class="r">Stop</th><th class="r">Open risk</th>
+          </tr></thead>
+          <tbody id="posBody"></tbody>
+          <tfoot id="posFoot"></tfoot>
+        </table>
+      </div>
+      <div class="hint">Rows turn red if the last price is below your stop — you should already be out.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Allocation</h2></div>
+      <div class="chart-box"><canvas id="allocChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ POSITION SIZER ============ -->
+<section id="panel-sizer" class="panel">
+  <div class="card narrow">
+    <div class="card-head"><h2>Position Sizer</h2>
+      <span class="muted small">current ladder risk: <b class="ladder-now">—</b></span></div>
+    <div class="form-grid">
+      <label>Capital ₹<input id="psCapital" type="number" step="1000"></label>
+      <label>Entry ₹<input id="psEntry" type="number" step="0.05" placeholder="e.g. 252.30"></label>
+      <label>Stop ₹<input id="psStop" type="number" step="0.05" placeholder="e.g. 237.38"></label>
+      <label>Brokerage %<input id="psBrk" type="number" step="0.01"></label>
+    </div>
+    <div id="psOut"></div>
+  </div>
+</section>
+
+<!-- ============ PYRAMID SIZER ============ -->
+<section id="panel-pyramid" class="panel">
+  <div class="card narrow">
+    <div class="card-head"><h2>Pyramid Sizer</h2>
+      <span class="muted small">add to a winner — each tranche its own stop</span></div>
+    <div class="form-row">
+      <label>Capital ₹<input id="pyCapital" type="number" step="1000"></label>
+      <label>Current price ₹<input id="pyCurrent" type="number" step="0.05" placeholder="live price"></label>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>Tranche</th><th class="r">Qty</th><th class="r">Entry ₹</th><th class="r">Stop ₹</th><th class="r">Invested</th><th class="r">Risk ₹</th></tr></thead>
+        <tbody id="pyRows">
+          <tr><td>Base</td>
+            <td><input class="pyQ" type="number" value="100"></td>
+            <td><input class="pyE" type="number" value="100"></td>
+            <td><input class="pyS" type="number" value="104"></td>
+            <td class="pyInv r">—</td><td class="pyRisk r">—</td></tr>
+          <tr><td>Add 1</td>
+            <td><input class="pyQ" type="number" value="60"></td>
+            <td><input class="pyE" type="number" value="108"></td>
+            <td><input class="pyS" type="number" value="106"></td>
+            <td class="pyInv r">—</td><td class="pyRisk r">—</td></tr>
+          <tr><td>Add 2</td>
+            <td><input class="pyQ" type="number" value="40"></td>
+            <td><input class="pyE" type="number" value="116"></td>
+            <td><input class="pyS" type="number" value="112"></td>
+            <td class="pyInv r">—</td><td class="pyRisk r">—</td></tr>
+          <tr><td>Add 3</td>
+            <td><input class="pyQ" type="number" placeholder="0"></td>
+            <td><input class="pyE" type="number" placeholder="0"></td>
+            <td><input class="pyS" type="number" placeholder="0"></td>
+            <td class="pyInv r">—</td><td class="pyRisk r">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="pySummary"></div>
+    <div class="hint">Only add to winners on a fresh Strong-Start trigger — never average <b>down</b>. Raise the stops on earlier lots as you add; once it says <b>risk-free</b>, the whole position is house money. Keep total risk % within your Dashboard budget.</div>
+  </div>
+</section>
+
+<footer class="foot muted small">
+  Educational tool, not financial advice · numbers computed from your seed data / Dhan proxy ·
+  <a href="README.md">wire up live Dhan →</a>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/dhan.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
